@@ -1,4 +1,4 @@
-const CACHE_NAME = "ramaverse-cache-v6";
+const CACHE_NAME = "ramaverse-cache-v7";
 const CACHE_PREFIX = "ramaverse-cache-";
 const OFFLINE_URL = "/offline-reset.html";
 const SHELL_URLS = ["/", "/index.html", "/manifest.json", "/favicon.svg", "/robots.txt", "/sitemap.xml", OFFLINE_URL];
@@ -7,6 +7,13 @@ const OPERATIONAL_PATHS = new Set(["/healthz", "/readyz", "/releasez"]);
 
 function isOperationalPath(pathname) {
   return OPERATIONAL_PATHS.has(pathname) || pathname.startsWith("/ops/");
+}
+
+function isCacheableResponse(response) {
+  // Cache Storage is shared across sessions for this origin. Never persist a response
+  // that the server explicitly marks private or requiring network revalidation.
+  const policy = response.headers.get("Cache-Control") || "";
+  return response.ok && !/(?:^|,)\s*(?:private|no-store|no-cache)\b/i.test(policy);
 }
 
 self.addEventListener("install", (event) => {
@@ -32,7 +39,7 @@ self.addEventListener("fetch", (event) => {
   const request = event.request;
   const url = new URL(request.url);
   const isDevelopmentModule = url.pathname.startsWith("/@") || url.pathname.startsWith("/src/") || url.pathname.includes("/node_modules/");
-  const excluded = request.method !== "GET" || url.origin !== self.location.origin || isDevelopmentModule || url.pathname.startsWith("/api/") || isOperationalPath(url.pathname) || url.pathname.includes("reconciliation") || url.pathname.toLowerCase().includes("staging");
+  const excluded = request.method !== "GET" || url.origin !== self.location.origin || isDevelopmentModule || url.pathname.startsWith("/api/") || request.headers.has("Authorization") || isOperationalPath(url.pathname) || url.pathname.includes("reconciliation") || url.pathname.toLowerCase().includes("staging");
   if (excluded) {
     event.respondWith(fetch(request));
     return;
@@ -41,7 +48,7 @@ self.addEventListener("fetch", (event) => {
   const network = fetch(request);
   // Clone before returning the response body and keep the worker alive through the write.
   event.waitUntil(network.then((response) => {
-    if (!response.ok) return;
+    if (!isCacheableResponse(response)) return;
     const copy = response.clone();
     return caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
   }).catch(() => undefined));
