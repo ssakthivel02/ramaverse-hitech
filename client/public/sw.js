@@ -12,7 +12,7 @@ function isOperationalPath(pathname) {
 function isCacheableResponse(response) {
   // Cache Storage is shared across sessions for this origin. Never persist a response
   // that the server explicitly marks private or requiring network revalidation.
-  const policy = response.headers.get("Cache-Control") || "";
+  const policy = response.headers?.get?.("Cache-Control") || "";
   return response.ok && !/(?:^|,)\s*(?:private|no-store|no-cache)\b/i.test(policy);
 }
 
@@ -39,7 +39,7 @@ self.addEventListener("fetch", (event) => {
   const request = event.request;
   const url = new URL(request.url);
   const isDevelopmentModule = url.pathname.startsWith("/@") || url.pathname.startsWith("/src/") || url.pathname.includes("/node_modules/");
-  const excluded = request.method !== "GET" || url.origin !== self.location.origin || isDevelopmentModule || url.pathname.startsWith("/api/") || request.headers.has("Authorization") || isOperationalPath(url.pathname) || url.pathname.includes("reconciliation") || url.pathname.toLowerCase().includes("staging");
+  const excluded = request.method !== "GET" || url.origin !== self.location.origin || isDevelopmentModule || url.pathname.startsWith("/api/") || request.headers?.has?.("Authorization") === true || isOperationalPath(url.pathname) || url.pathname.includes("reconciliation") || url.pathname.toLowerCase().includes("staging");
   if (excluded) {
     event.respondWith(fetch(request));
     return;
