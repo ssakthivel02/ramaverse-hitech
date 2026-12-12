@@ -4,7 +4,7 @@ import vm from "node:vm";
 import { describe, expect, it } from "vitest";
 
 const source = fs.readFileSync(path.resolve(import.meta.dirname, "../client/public/sw.js"), "utf8");
-const activeName = "ramaverse-cache-v6";
+const activeName = "ramaverse-cache-v7";
 const foreignName = "other-app-cache";
 
 async function fetchThroughWorker(pathname: string, mode: string, online: boolean, foreign: Record<string, string>, owned: Record<string, string>) {
