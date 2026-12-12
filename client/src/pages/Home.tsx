@@ -12,20 +12,17 @@ export default function Home() {
 
   const modules = [
     { title: t("navKandas"), desc: t("kandaIntro"), href: "/kandas", icon: BookOpen, count: `7 · ${t("booksOfRamayana")}`, tone: "gold" },
-    { title: t("navWisdom"), desc: t("searchSubtitle"), href: "/wisdom", icon: Sparkles, count: `108 · ${t("wisdomRecords")}`, tone: "blue" },
-    { title: t("characters"), desc: t("footerSummary"), href: "/characters", icon: Users, count: `51 · ${t("characters")}`, tone: "mint" },
-    { title: t("sacredPlaces"), desc: t("footerSummary"), href: "/places", icon: MapPin, count: `25 · ${t("sacredPlaces")}`, tone: "saffron" },
-    { title: t("navGuidance"), desc: t("contentFallback"), href: "/guidance", icon: HeartHandshake, count: `100 · ${t("guidanceRecords")}`, tone: "gold" },
-    { title: t("navStories"), desc: t("contentFallback"), href: "/stories", icon: Smile, count: `30 · ${t("kidsStories")}`, tone: "blue" },
-    { title: t("navQuizzes"), desc: t("contentFallback"), href: "/quizzes", icon: Award, count: `100 · ${t("quizzes")}`, tone: "mint" },
-    { title: t("navAudio"), desc: t("contentFallback"), href: "/audio", icon: Headphones, count: `30 · ${t("audioScripts")}`, tone: "saffron" },
+    { title: t("navWisdom"), desc: t("searchSubtitle"), href: "/wisdom", icon: Sparkles, tone: "blue" },
+    { title: t("characters"), desc: t("footerSummary"), href: "/characters", icon: Users, tone: "mint" },
+    { title: t("sacredPlaces"), desc: t("footerSummary"), href: "/places", icon: MapPin, tone: "saffron" },
+    { title: t("navGuidance"), desc: t("contentFallback"), href: "/guidance", icon: HeartHandshake, tone: "gold" },
+    { title: t("navStories"), desc: t("contentFallback"), href: "/stories", icon: Smile, tone: "blue" },
+    { title: t("navQuizzes"), desc: t("contentFallback"), href: "/quizzes", icon: Award, tone: "mint" },
+    { title: t("navAudio"), desc: t("contentFallback"), href: "/audio", icon: Headphones, tone: "saffron" },
   ];
 
   const stats = [
     ["7", t("statsKandas")],
-    ["108", t("statsWisdom")],
-    ["51", t("statsCharacters")],
-    ["25", t("statsPlaces")],
   ];
 
   return (
@@ -74,7 +71,7 @@ export default function Home() {
                 <span className="h-1 w-1 rounded-full bg-[#d7b45a]/55" aria-hidden="true" />
                 <span>{t("offlineFriendly")}</span>
               </div>
-              <div className="rv-stat-rail">
+              <div className="rv-stat-rail rv-stat-rail--single">
                 {stats.map(([value, label]) => <div className="rv-stat" key={label}><span className="rv-stat-value">{value}</span><span className="rv-stat-label">{label}</span></div>)}
               </div>
             </FadeReveal>
@@ -91,7 +88,7 @@ export default function Home() {
             {modules.map((m, index) => { const Icon = m.icon; return <FadeReveal key={m.href} delay={index * 45}>
               <Link href={localizedPath(language, m.href)} className="group block h-full no-underline">
                 <article className="rv-module-card rv-glass h-full" data-tone={m.tone}>
-                  <div className="mb-8 flex items-start justify-between gap-3"><SacredGlow><div className="flex h-11 w-11 items-center justify-center rounded-xl border border-[#d7b45a]/25 bg-[#d7b45a]/10 text-[#d7b45a] transition-transform duration-200 group-hover:scale-105"><Icon className="h-5 w-5" aria-hidden="true" /></div></SacredGlow><span className="rounded-full border border-[#d7b45a]/20 bg-[#d7b45a]/[0.06] px-2 py-1 text-[10px] font-semibold text-[#d7b45a]">{m.count}</span></div>
+                  <div className="mb-8 flex items-start justify-between gap-3"><SacredGlow><div className="flex h-11 w-11 items-center justify-center rounded-xl border border-[#d7b45a]/25 bg-[#d7b45a]/10 text-[#d7b45a] transition-transform duration-200 group-hover:scale-105"><Icon className="h-5 w-5" aria-hidden="true" /></div></SacredGlow>{m.count && <span className="rounded-full border border-[#d7b45a]/20 bg-[#d7b45a]/[0.06] px-2 py-1 text-[10px] font-semibold text-[#d7b45a]">{m.count}</span>}</div>
                   <h3 className="mb-2 font-serif text-lg font-semibold text-[#f3e9d2] transition-colors group-hover:text-[#f4d98b]">{m.title}</h3><p className="mb-5 text-xs leading-6">{m.desc}</p>
                   <span className="flex items-center gap-1.5 border-t border-white/10 pt-3 text-xs font-semibold text-[#d7b45a]">{t("exploreModule")} <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" aria-hidden="true" /></span>
                 </article>
