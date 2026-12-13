@@ -17,8 +17,19 @@ function isCacheableResponse(response) {
 }
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(SHELL_URLS)));
-  self.skipWaiting();
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    for (const url of SHELL_URLS) {
+      const response = await fetch(url, { cache: "reload" });
+      if (!isCacheableResponse(response)) {
+        // Without the offline recovery page we cannot guarantee safe fallback.
+        if (url === OFFLINE_URL) throw new Error("Offline recovery page cannot be cached");
+        continue;
+      }
+      await cache.put(url, response);
+    }
+    await self.skipWaiting();
+  })());
 });
 
 self.addEventListener("activate", (event) => {
