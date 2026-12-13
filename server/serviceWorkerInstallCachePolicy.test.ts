@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from "vitest";
 const script = readFileSync(resolve(process.cwd(), "client/public/sw.js"), "utf8");
 const shell = ["/", "/index.html", "/manifest.json", "/favicon.svg", "/robots.txt", "/sitemap.xml", "/offline-reset.html"];
 
-type Reply = { status?: number; cacheControl?: string; body?: string };
+type Reply = { status?: number; cacheControl?: string; body?: string; reject?: boolean };
 function installHarness(overrides: Record<string, Reply> = {}) {
   const handlers: Record<string, (event: any) => void> = {};
   const entries = new Map<string, string>();
@@ -27,6 +27,7 @@ function installHarness(overrides: Record<string, Reply> = {}) {
       expect(options.cache).toBe("reload");
       fetches.push(url);
       const reply = overrides[url] ?? {};
+      if (reply.reject) throw new Error("Injected shell network failure");
       return new Response(reply.body ?? "SHELL:" + url, {
         status: reply.status ?? 200,
         headers: { "Cache-Control": reply.cacheControl ?? "public, max-age=60" },
@@ -81,6 +82,21 @@ describe("PWA installation precache publication policy", () => {
       expect(env.skipWaiting).not.toHaveBeenCalled();
     },
   );
+
+  it("skips failed optional shell requests while retaining public recovery", async () => {
+    const env = installHarness({ "/": { reject: true }, "/favicon.svg": { reject: true } });
+    await env.install();
+    expect(env.entries.has("/")).toBe(false);
+    expect(env.entries.has("/favicon.svg")).toBe(false);
+    expect(env.entries.has("/offline-reset.html")).toBe(true);
+    expect(env.skipWaiting).toHaveBeenCalledOnce();
+  });
+
+  it("refuses installation when mandatory recovery fetch rejects", async () => {
+    const env = installHarness({ "/offline-reset.html": { reject: true } });
+    await expect(env.install()).rejects.toThrow("Offline recovery page could not be fetched");
+    expect(env.skipWaiting).not.toHaveBeenCalled();
+  });
 
   it("refuses installation when the recovery page returns a failed status", async () => {
     const env = installHarness({ "/offline-reset.html": { status: 503 } });
