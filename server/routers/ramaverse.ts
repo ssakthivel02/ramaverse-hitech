@@ -5,7 +5,7 @@ import { sql, eq, or, like } from "drizzle-orm";
 import fs from "node:fs";
 import path from "node:path";
 import { z } from "zod";
-import { CANONICAL_PROVENANCE, toCanonicalDialogueEvidence, toCanonicalNarrativeEvent } from "../sourceGovernedCanonical";
+import { CANONICAL_PROVENANCE, toCanonicalNarrativeEvent } from "../sourceGovernedCanonical";
 import { isPublicReaderSarga } from "../publicReaderVisibility";
 import { answerCanonicalQuestion, searchCanonicalIntelligence, getConfiguredProviderName } from "../intelligence";
 
@@ -219,21 +219,22 @@ export const ramaverseRouter = router({
   }),
 
   getDialogues: publicProcedure.query(async () => {
-    const db = await getDb();
-    if (!db) return [];
-    return await db.select().from(dialogues);
+    // The dialogue table has editorial review fields, but no authenticated
+    // public publication registry. Database presence must not grant exposure.
+    return [];
   }),
 
   getSourceGovernedCanonicalLearning: publicProcedure.input(z.object({ kandaNumber: z.number().int().positive().optional(), limit: z.number().int().min(1).max(60).default(24) }).optional()).query(async ({ input }) => {
     const db = await getDb();
     if (!db) return { ...CANONICAL_PROVENANCE, narrativeEvents: [], dialogues: [] };
     const sargaRows = await db.select().from(sargas);
-    const dialogueRows = await db.select().from(dialogues);
-    const scopedSargas = input?.kandaNumber ? sargaRows.filter((record) => record.kandaNumber === input.kandaNumber) : sargaRows;
+    // Dialogue evidence remains unavailable until independent publication approval exists.
+    const publicSargas = sargaRows.filter(isPublicReaderSarga);
+    const scopedSargas = input?.kandaNumber ? publicSargas.filter((record) => record.kandaNumber === input.kandaNumber) : publicSargas;
     return {
       ...CANONICAL_PROVENANCE,
       narrativeEvents: scopedSargas.slice(0, input?.limit ?? 24).map(toCanonicalNarrativeEvent),
-      dialogues: dialogueRows.slice(0, input?.limit ?? 24).map(toCanonicalDialogueEvidence),
+      dialogues: [],
     };
   }),
 
