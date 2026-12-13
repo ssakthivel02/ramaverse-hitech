@@ -74,9 +74,9 @@ describe("PWA asset network rejection handling", () => {
     expect(result.fetchCalls).toBe(1);
   });
 
-  it("still refreshes a cached asset online", () => {
+  it("returns the current network asset online instead of a stale cached copy", () => {
     const result = exerciseWorker(true, false);
-    expect(result.responseKind).toBe("cached");
+    expect(result.responseKind).toBe("network");
     expect(result.unhandled).toEqual([]);
     expect(result.writes).toEqual([{ url: "https://ramaverse.test/assets/app.js", kind: "network" }]);
   });
