@@ -6,15 +6,16 @@ import { describe, expect, it, vi } from "vitest";
 const workerSource = readFileSync(resolve(process.cwd(), "client/public/sw.js"), "utf8");
 const ORIGIN = "https://ramaverse.example";
 
-function harness(cacheControl = "public, max-age=60") {
+function harness(cacheControl = "public, max-age=60", cachedValue?: string) {
   const listeners: Record<string, (event: any) => void> = {};
   const cachePut = vi.fn(async (_request: Request, _response: Response) => undefined);
-  const cacheOpen = vi.fn(async (_name: string) => ({ put: cachePut }));
+  const entryDelete = vi.fn(async (_request: Request) => true);
+  const cacheOpen = vi.fn(async (_name: string) => ({ put: cachePut, delete: entryDelete }));
   const cacheDelete = vi.fn(async (_name: string) => true);
   const cacheKeys = vi.fn(async () => [
     "ramaverse-cache-v6", "ramaverse-cache-v7", "unrelated-app-cache",
   ]);
-  const cacheMatch = vi.fn(async (_request: Request | string) => undefined);
+  const cacheMatch = vi.fn(async (_request: Request | string) => cachedValue === undefined ? undefined : new Response(cachedValue));
   const networkFetch = vi.fn(async (_request: Request) =>
     new Response("SAFE_TEST_RESPONSE", { status: 200, headers: { "Cache-Control": cacheControl } }),
   );
@@ -51,7 +52,7 @@ function harness(cacheControl = "public, max-age=60") {
     await Promise.all(tasks);
   }
 
-  return { fetchRequest, activate, cachePut, cacheOpen, cacheDelete, networkFetch };
+  return { fetchRequest, activate, cachePut, entryDelete, cacheMatch, cacheOpen, cacheDelete, networkFetch };
 }
 
 describe("service worker response cache-control safety", () => {
@@ -65,6 +66,22 @@ describe("service worker response cache-control safety", () => {
       expect(worker.cachePut).not.toHaveBeenCalled();
     },
   );
+
+  it("returns current private server content instead of a previously cached public asset", async () => {
+    const worker = harness("private, no-store", "STALE_PUBLIC_DATA");
+    const response = await worker.fetchRequest(new Request(ORIGIN + "/assets/account-data.json"));
+    expect(await response.text()).toBe("SAFE_TEST_RESPONSE");
+    expect(worker.cacheMatch).not.toHaveBeenCalled();
+    expect(worker.entryDelete).toHaveBeenCalledOnce();
+    expect(worker.cachePut).not.toHaveBeenCalled();
+  });
+
+  it("evicts an old cache entry when a formerly public asset becomes no-store", async () => {
+    const worker = harness("no-store", "OLD_PUBLIC_COPY");
+    await worker.fetchRequest(new Request(ORIGIN + "/assets/changed.json"));
+    expect(worker.entryDelete).toHaveBeenCalledOnce();
+    expect(worker.cachePut).not.toHaveBeenCalled();
+  });
 
   it("still stores ordinary public assets needed for offline use", async () => {
     const worker = harness();
