@@ -48,7 +48,11 @@ self.addEventListener("fetch", (event) => {
   const network = fetch(request);
   // Clone before returning the response body and keep the worker alive through the write.
   event.waitUntil(network.then((response) => {
-    if (!isCacheableResponse(response)) return;
+    if (!isCacheableResponse(response)) {
+      // A resource can change from public to private after an earlier visit.
+      // Remove its old copy instead of leaving stale data available offline.
+      return caches.open(CACHE_NAME).then((cache) => cache.delete(request));
+    }
     const copy = response.clone();
     return caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
   }).catch(() => undefined));
@@ -58,6 +62,7 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  const refresh = network.catch(() => undefined);
-  event.respondWith(caches.match(request, { cacheName: CACHE_NAME }).then((cached) => cached || refresh));
+  // A cached public response must not outrank a newer private/no-store response.
+  // Network first still permits offline recovery from this worker-owned cache.
+  event.respondWith(network.catch(() => caches.match(request, { cacheName: CACHE_NAME })));
 });
