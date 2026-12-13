@@ -20,7 +20,14 @@ self.addEventListener("install", (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
     for (const url of SHELL_URLS) {
-      const response = await fetch(url, { cache: "reload" });
+      let response;
+      try {
+        response = await fetch(url, { cache: "reload" });
+      } catch {
+        // Optional shell resources must not make the safe recovery page unavailable.
+        if (url === OFFLINE_URL) throw new Error("Offline recovery page could not be fetched");
+        continue;
+      }
       if (!isCacheableResponse(response)) {
         // Without the offline recovery page we cannot guarantee safe fallback.
         if (url === OFFLINE_URL) throw new Error("Offline recovery page cannot be cached");
