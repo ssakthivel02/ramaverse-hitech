@@ -14,6 +14,6 @@ describe("RamaVerse service worker operational endpoint cache policy", () => {
   });
 
   it("rotates the cache version so previously cached responses are discarded", () => {
-    expect(serviceWorker).toContain('const CACHE_NAME = "ramaverse-cache-v6"');
+    expect(serviceWorker).toContain('const CACHE_NAME = "ramaverse-cache-v7"');
   });
 });

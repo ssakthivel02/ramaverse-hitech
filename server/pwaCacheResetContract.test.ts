@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 
 const root = path.resolve(import.meta.dirname, "..");
 const read = (file: string) => fs.readFileSync(path.join(root, file), "utf8");
-const ownedCaches = ["ramaverse-cache-v5", "ramaverse-cache-v6"];
+const ownedCaches = ["ramaverse-cache-v5", "ramaverse-cache-v6", "ramaverse-cache-v7"];
 const foreignCaches = ["other-app-cache", "ramaverse-cache", "ramaverse-cacheevil", "prefix-ramaverse-cache-v6"];
 
 function cacheStore(names: string[]) {

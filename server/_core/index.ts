@@ -97,7 +97,7 @@ async function startServer() {
         },
         activeCorpusVersion: active.pointer.activeCorpusVersion,
         canonicalCount: active.pointer.canonicalCount,
-        pwaVersion: "ramaverse-cache-v6",
+        pwaVersion: "ramaverse-cache-v7",
       });
     } catch {
       res.status(503).json({ status: "not_ready", service: "ramaverse", reason: "active_corpus_unavailable" });
@@ -110,7 +110,7 @@ async function startServer() {
       const databaseReady = await probeReaderReadiness();
       const authority = loadReaderActivationDeclaration();
       const ready = canReportReaderReady(databaseReady, authority);
-      res.status(ready ? 200 : 503).json({ ok: ready, deployment: process.env.NODE_ENV || "unknown", activeCorpusVersion: active.pointer.activeCorpusVersion, canonicalCount: active.pointer.canonicalCount, database: databaseReady ? "reader_probe_passed" : "unavailable", readerAuthority: authority.permitted ? "declared" : "blocked", pwaVersion: "ramaverse-cache-v6" });
+      res.status(ready ? 200 : 503).json({ ok: ready, deployment: process.env.NODE_ENV || "unknown", activeCorpusVersion: active.pointer.activeCorpusVersion, canonicalCount: active.pointer.canonicalCount, database: databaseReady ? "reader_probe_passed" : "unavailable", readerAuthority: authority.permitted ? "declared" : "blocked", pwaVersion: "ramaverse-cache-v7" });
     } catch {
       res.status(503).json({ ok: false, reason: "active_corpus_unavailable" });
     }
@@ -119,7 +119,7 @@ async function startServer() {
   app.get("/ops/release-state", async (_req, res) => {
     try {
       const active = await assertActiveCorpus();
-      res.json({ deployment: process.env.NODE_ENV || "unknown", corpus: { version: active.pointer.activeCorpusVersion, canonicalCount: active.pointer.canonicalCount }, stagingPublished: 0, pwaVersion: "ramaverse-cache-v6", userQuestionLogging: "disabled", release: releaseIdentity() });
+      res.json({ deployment: process.env.NODE_ENV || "unknown", corpus: { version: active.pointer.activeCorpusVersion, canonicalCount: active.pointer.canonicalCount }, stagingPublished: 0, pwaVersion: "ramaverse-cache-v7", userQuestionLogging: "disabled", release: releaseIdentity() });
     } catch {
       res.status(503).json({ ok: false, reason: "release_state_unavailable" });
     }

@@ -4,7 +4,7 @@ import vm from "node:vm";
 import { describe, expect, it } from "vitest";
 
 const source = fs.readFileSync(path.resolve(import.meta.dirname, "../client/public/sw.js"), "utf8");
-const activeName = "ramaverse-cache-v6";
+const activeName = "ramaverse-cache-v7";
 const foreignName = "other-app-cache";
 
 async function fetchThroughWorker(pathname: string, mode: string, online: boolean, foreign: Record<string, string>, owned: Record<string, string>) {
@@ -68,7 +68,9 @@ describe("PWA active-cache read ownership", () => {
       const result = await fetchThroughWorker(scenario.path, scenario.mode, scenario.online, scenario.foreign, scenario.owned);
       expect(result.body).toBe(scenario.body);
       expect(result.error).toBeUndefined();
-      expect(result.lookups.length).toBeGreaterThan(0);
+      // Online requests use the network; only offline fallback should inspect Cache Storage.
+      if (scenario.online) expect(result.lookups).toEqual([]);
+      else expect(result.lookups.length).toBeGreaterThan(0);
       expect(result.lookups.every(name => name === activeName)).toBe(true);
       expect(result.foreignAfter).toEqual(scenario.foreign);
       expect(result.writes.every(name => name === activeName)).toBe(true);
